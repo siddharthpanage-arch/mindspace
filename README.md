@@ -3,7 +3,7 @@
 A lightweight, responsive daily study dashboard built with vanilla HTML, CSS, and JavaScript. Designed for students to track mood, manage editable habits, run customizable focus/break sessions, and keep daily notes with zero backend setup.
 
 ## Live Demo & Source
-- **Live App:** https://mindspace-jade-nine.vercel.app/
+- **Live App:** https://mindspace-jade-nine.vercel.app
 - **Repository:** https://github.com/siddharthpanage-arch/mindspace
 
 ## Key Features
