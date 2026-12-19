@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindSpace — Daily Mood &amp; Study Focus</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+
+  <main class="container">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">✦</div>
+        <div>
+          <h1 class="brand-title">MindSpace</h1>
+          <p class="brand-subtitle" id="todayDate">Daily Mood &amp; Study Focus</p>
+        </div>
+      </div>
+
+      <button
+        id="themeToggle"
+        class="theme-toggle"
+        type="button"
+        aria-label="Toggle Day and Night theme"
+      >
+        <span class="theme-icon" id="themeIcon">☀️</span>
+        <span class="theme-label" id="themeLabel">Day</span>
+      </button>
+    </header>
+
+    <!-- Bento Grid -->
+    <div class="grid">
+      <!-- 1. Daily Mood Selector -->
+      <section class="card card-mood" aria-labelledby="moodHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="moodHeading">How are you feeling today?</h2>
+            <p class="card-desc">Pick the mood that matches your energy right now.</p>
+          </div>
+          <span class="pill" id="selectedMoodBadge">Select mood</span>
+        </div>
+
+        <div class="mood-grid" role="group" aria-label="Daily mood selector">
+          <button type="button" class="mood-btn" data-mood="Focused" data-msg="Great headspace—tackle your toughest task first.">
+            <span class="mood-emoji">🎯</span>
+            <span class="mood-name">Focused</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Calm" data-msg="Steady and grounded. Keep a smooth, unhurried pace.">
+            <span class="mood-emoji">🌿</span>
+            <span class="mood-name">Calm</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Happy" data-msg="Love the positive energy! Enjoy learning something new.">
+            <span class="mood-emoji">😊</span>
+            <span class="mood-name">Happy</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Tired" data-msg="Go gentle today—short 20-minute focus blocks work wonders.">
+            <span class="mood-emoji">😴</span>
+            <span class="mood-name">Tired</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Stressed" data-msg="Take one slow breath. Break your next task into one tiny step.">
+            <span class="mood-emoji">🌧️</span>
+            <span class="mood-name">Stressed</span>
+          </button>
+        </div>
+
+        <p class="mood-feedback" id="moodFeedback">
+          Tap a mood above to set your study intention for today.
+        </p>
+      </section>
+
+      <!-- 2. Daily Habit Cards -->
+      <section class="card card-habits" aria-labelledby="habitsHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="habitsHeading">Daily Study Habits</h2>
+            <p class="card-desc">Tap a card to mark it complete.</p>
+          </div>
+          <div class="counter-badge" id="habitCounter" aria-live="polite">
+            0 / 5 Done
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="habit-list" id="habitList">
+          <button type="button" class="habit-card" aria-pressed="false">
+            <span class="habit-check" aria-hidden="true"></span>
+            <span class="habit-icon">📚</span>
+            <span class="habit-info">
+              <strong>45-min Deep Study</strong>
+              <small>Phone away, one subject</small>
+            </span>
+          </button>
+
+          <button type="button" class="habit-card" aria-pressed="false">
+            <span class="habit-check" aria-hidden="true"></span>
+            <span class="habit-icon">💧</span>
+            <span class="habit-info">
+              <strong>Stay Hydrated</strong>
+              <small>Drink a full bottle of water</small>
+            </span>
+          </button>
+
+          <button type="button" class="habit-card" aria-pressed="false">
+            <span class="habit-check" aria-hidden="true"></span>
+            <span class="habit-icon">💻</span>
+            <span class="habit-info">
+              <strong>Code Practice</strong>
+              <small>Solve 1 small problem or build UI</small>
+            </span>
+          </button>
+
+          <button type="button" class="habit-card" aria-pressed="false">
+            <span class="habit-check" aria-hidden="true"></span>
+            <span class="habit-icon">🧘</span>
+            <span class="habit-info">
+              <strong>Screen Break</strong>
+              <small>5-min stretch &amp; rest your eyes</small>
+            </span>
+          </button>
+
+          <button type="button" class="habit-card" aria-pressed="false">
+            <span class="habit-check" aria-hidden="true"></span>
+            <span class="habit-icon">📝</span>
+            <span class="habit-info">
+              <strong>Evening Review</strong>
+              <small>Plan tomorrow's top 2 priorities</small>
+            </span>
+          </button>
+        </div>
+
+        <div class="card-footer">
+          <span class="helper-text" id="habitStatus">Start with one small win.</span>
+          <button type="button" class="text-btn" id="resetHabits">Reset</button>
+        </div>
+      </section>
+
+      <!-- 3. Visual Study-Sound Mixer -->
+      <section class="card card-mixer" aria-labelledby="mixerHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="mixerHeading">Study-Sound Mixer</h2>
+            <p class="card-desc">Visual ambience mixer (no audio playback).</p>
+          </div>
+          <span class="pill" id="mixerStatus">Muted</span>
+        </div>
+
+        <div class="mixer-list">
+          <div class="mixer-item">
+            <div class="mixer-top">
+              <label for="rainSlider" class="mixer-label">
+                <span class="sound-icon">🌧️</span> Rain
+              </label>
+              <span class="mixer-val" id="rainVal">40%</span>
+            </div>
+            <input type="range" id="rainSlider" min="0" max="100" value="40" />
+            <div class="visual-bars" id="rainBars" aria-hidden="true"></div>
+          </div>
+
+          <div class="mixer-item">
+            <div class="mixer-top">
+              <label for="lofiSlider" class="mixer-label">
+                <span class="sound-icon">🎧</span> Lo-Fi
+              </label>
+              <span class="mixer-val" id="lofiVal">65%</span>
+            </div>
+            <input type="range" id="lofiSlider" min="0" max="100" value="65" />
+            <div class="visual-bars" id="lofiBars" aria-hidden="true"></div>
+          </div>
+
+          <div class="mixer-item">
+            <div class="mixer-top">
+              <label for="cafeSlider" class="mixer-label">
+                <span class="sound-icon">☕</span> Cafe
+              </label>
+              <span class="mixer-val" id="cafeVal">20%</span>
+            </div>
+            <input type="range" id="cafeSlider" min="0" max="100" value="20" />
+            <div class="visual-bars" id="cafeBars" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <div class="preset-group">
+            <button type="button" class="chip-btn" data-preset="focus">Focus</button>
+            <button type="button" class="chip-btn" data-preset="cozy">Cozy</button>
+            <button type="button" class="chip-btn" data-preset="mute">Mute</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Short Daily Note Box -->
+      <section class="card card-note" aria-labelledby="noteHeading">
+        <div class="card-header">
+          <div>
+            <h2 id="noteHeading">Daily Focus Note</h2>
+            <p class="card-desc">Jot down your main goal or a quick thought.</p>
+          </div>
+          <span class="char-count" id="charCount">0 / 240</span>
+        </div>
+
+        <textarea
+          id="dailyNote"
+          maxlength="240"
+          rows="5"
+          placeholder="Example: Finish my UI layout, review lecture notes, and take a 10-minute walk..."
+        ></textarea>
+
+        <div class="card-footer">
+          <span class="helper-text" id="noteSavedStatus">Stored in local session only</span>
+          <div class="note-actions">
+            <button type="button" class="text-btn" id="clearNoteBtn">Clear</button>
+            <button type="button" class="primary-btn" id="saveNoteBtn">Save Note</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <p>MindSpace — Built for calm, focused study sessions. Local browser state only.</p>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
