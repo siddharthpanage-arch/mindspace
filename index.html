@@ -1,179 +1,48 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MindSpace — Daily Mood & Study Focus</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0c10">
+<title>MindSpace</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app">
-    <!-- Top Header -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="logo">MS</div>
-        <div>
-          <h1>MindSpace</h1>
-          <p class="subtitle">Daily Mood, Habits & Deep Focus</p>
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <span id="dateBadge" class="badge"></span>
-        <button id="themeToggle" class="btn-outline" type="button">🌙 Night</button>
-      </div>
-    </header>
-
-    <!-- Live Summary Stats -->
-    <section class="stats-grid">
-      <div class="stat-card">
-        <span class="stat-label">Tasks Done</span>
-        <strong id="statTasks" class="stat-value">0 / 0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Focus Sessions</span>
-        <strong id="statSessions" class="stat-value">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Current Mood</span>
-        <strong id="statMood" class="stat-value">Not set</strong>
-      </div>
-    </section>
-
-    <!-- Top Priority Goal -->
-    <section class="card priority-card">
-      <div class="card-head">
-        <h2>🎯 Top 1 Priority Today</h2>
-        <span id="prioritySaved" class="muted">Auto-saved</span>
-      </div>
-      <input
-        id="priorityInput"
-        type="text"
-        maxlength="120"
-        placeholder="What is the ONE thing you must finish today?"
-      />
-    </section>
-
-    <!-- Mood Selector -->
-    <section class="card">
-      <div class="card-head">
-        <h2>How are you feeling today?</h2>
-        <span id="moodTip" class="muted">Pick a mood to set your study intention</span>
-      </div>
-      <div class="mood-grid" id="moodGrid">
-        <button class="mood-btn" data-mood="Focused" data-tip="Lock in for a focused block."><span>🎯</span>Focused</button>
-        <button class="mood-btn" data-mood="Calm" data-tip="Steady pace. Review notes and practice problems."><span>🌿</span>Calm</button>
-        <button class="mood-btn" data-mood="Happy" data-tip="Great energy! Tackle your hardest topic first."><span>😊</span>Happy</button>
-        <button class="mood-btn" data-mood="Tired" data-tip="Go light: quick revision and hydrate well."><span>😴</span>Tired</button>
-        <button class="mood-btn" data-mood="Stressed" data-tip="Start with one tiny 5-minute task to build momentum."><span>😮‍💨</span>Stressed</button>
-      </div>
-    </section>
-
-    <!-- Main 2-Column Workspace -->
-    <div class="main-grid">
-      <!-- Editable Daily Habits / To-Do List -->
-      <section class="card">
-        <div class="card-head">
-          <h2>Daily Study Habits</h2>
-          <span id="habitProgressText" class="badge">0 / 0 Done</span>
-        </div>
-
-        <div class="progress-track">
-          <div id="habitProgressBar" class="progress-fill"></div>
-        </div>
-
-        <!-- Auto-Icon Add Form -->
-        <form id="habitForm" class="habit-form">
-          <div id="liveIconPreview" class="live-icon" title="Icon auto-detected">✨</div>
-          <input
-            id="habitInput"
-            type="text"
-            maxlength="70"
-            placeholder="Type any habit (icon picks automatically)..."
-            required
-          />
-          <button type="submit" class="btn-primary">Add</button>
-        </form>
-
-        <!-- Searchable Habit Library -->
-        <div class="library-box">
-          <div class="library-head">
-            <span class="muted">Quick Habit Library (click to add)</span>
-            <input
-              id="librarySearch"
-              type="search"
-              placeholder="Search habits (gym, chess, DSA, sleep...)"
-            />
-          </div>
-          <div id="libraryChips" class="chip-grid"></div>
-        </div>
-
-        <div id="habitList" class="habit-list"></div>
-      </section>
-
-      <!-- Right Column: Customizable Timer + Notes -->
-      <div class="side-stack">
-        <!-- Customizable Focus & Break Timer -->
-        <section class="card timer-card">
-          <div class="card-head">
-            <h2>Focus Timer</h2>
-            <span id="sessionBadge" class="badge">0 Sessions</span>
-          </div>
-
-          <div class="mode-tabs">
-            <button class="mode-btn active" data-mode="focus" data-minutes="25" type="button">25m Focus</button>
-            <button class="mode-btn" data-mode="focus" data-minutes="60" type="button">1h Focus</button>
-            <button class="mode-btn" data-mode="focus" data-minutes="120" type="button">2h Focus</button>
-            <button class="mode-btn" data-mode="break" data-minutes="5" type="button">5m Break</button>
-            <button class="mode-btn" data-mode="break" data-minutes="15" type="button">15m Break</button>
-          </div>
-
-          <div id="timerDisplay" class="timer-display">25:00</div>
-
-          <div class="timer-controls">
-            <button id="timerStartBtn" class="btn-primary" type="button">Start</button>
-            <button id="timerResetBtn" class="btn-outline" type="button">Reset</button>
-          </div>
-          <p id="timerStatus" class="muted center">Focus mode • Ready when you are.</p>
-
-          <!-- Custom Focus & Break Durations -->
-          <div class="custom-timer-grid">
-            <label class="custom-field">
-              <span>Custom Focus (min)</span>
-              <input id="customFocusMin" type="number" min="1" max="360" value="45" />
-            </label>
-            <label class="custom-field">
-              <span>Custom Break (min)</span>
-              <input id="customBreakMin" type="number" min="1" max="120" value="10" />
-            </label>
-            <button id="applyCustomTimerBtn" class="btn-outline" type="button">Apply</button>
-          </div>
-        </section>
-
-        <!-- 500-Char Study Note -->
-        <section class="card">
-          <div class="card-head">
-            <h2>Daily Study Note</h2>
-            <span id="noteCounter" class="badge">0 / 500</span>
-          </div>
-          <textarea
-            id="noteInput"
-            maxlength="500"
-            rows="6"
-            placeholder="Write today's key takeaways, errors to revise, or tomorrow's plan (up to 500 characters)..."
-          ></textarea>
-          <div class="note-footer">
-            <span id="noteSaved" class="muted">Saved automatically in browser</span>
-            <button id="clearNoteBtn" class="btn-link" type="button">Clear</button>
-          </div>
-        </section>
-      </div>
-    </div>
-
-    <footer class="footer">
-      MindSpace • Built by Siddharth Panage • Saved locally on your device
-    </footer>
+<header class="nav">
+  <div class="logo">Mind<span>Space</span></div>
+  <nav id="navigation">
+    <button class="active" data-page="dashboard">Dashboard</button>
+    <button data-page="tasks">Tasks</button>
+    <button data-page="calendar">Calendar</button>
+    <button data-page="academics">Academics</button>
+    <button data-page="projects">Projects</button>
+    <button data-page="skills">Skills</button>
+    <button data-page="legacy">Legacy</button>
+    <button data-page="settings">Settings</button>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="head">
+    <div id="today"></div>
+    <div class="top-actions"><span id="save-status">● Saved</span><button id="notify-btn" class="ghost" onclick="askNotify()">🔔 Alerts</button></div>
   </div>
-
-  <script src="script.js"></script>
+  <section id="content"></section>
+  <footer>MindSpace · progress, not perfection.</footer>
+</main>
+<div id="fx"></div>
+<div id="toasts"></div>
+<div id="menu"></div>
+<div id="modal" class="modal">
+  <div class="modal-box">
+    <button class="close" type="button" onclick="closeForm()" aria-label="Close">✕</button>
+    <h2 id="form-title">Add</h2>
+    <form id="item-form"><div id="form-fields"></div><button class="gold" type="submit">Save</button></form>
+  </div>
+</div>
+<script src="script.js"></script>
 </body>
 </html>
