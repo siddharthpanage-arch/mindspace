@@ -1,4 +1,4 @@
-// MINDSPACE — dark, top navigation, phone alerts, tasks only
+// MINDSPACE — dark, top navigation, phone alerts, tasks with streaks
 const KEY="mindspace_data";
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -23,6 +23,18 @@ let editing=null,page="dashboard",lastC=["",0],cal={y:new Date().getFullYear(),m
 function save(){localStorage.setItem(KEY,JSON.stringify(data));$("save-status").textContent="● Saved"}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 
+/* ---------- daily tasks: today's tick is kept in a list of days ---------- */
+const isDaily=t=>t.repeat==="Every day";
+function normalize(){data.tasks.forEach(t=>{if(isDaily(t)){t.days=t.days||[];t.due=today();t.done=t.days.includes(today())}})}
+normalize();
+function streakOf(t){let n=0,d=new Date();if(!(t.days||[]).includes(ymd(d)))d.setDate(d.getDate()-1);while((t.days||[]).includes(ymd(d))){n++;d.setDate(d.getDate()-1)}return n}
+function streakPanel(){
+  const list=data.tasks.filter(isDaily);
+  const dots=t=>Array.from({length:10},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(9-i));return `<i class="sd ${(t.days||[]).includes(ymd(d))?"on":""}"></i>`}).join("");
+  return `<div class="panel"><h2>🔥 Streaks</h2><p class="sub">Tasks set to "Every day" build a streak. The last 10 days are shown.</p>
+  ${list.map(t=>`<div class="li"><span class="em">${t.emoji||"✨"}</span><div class="tx"><b>${esc(t.title)}</b><small>${streakOf(t)} day streak</small><div class="sdots">${dots(t)}</div></div></div>`).join("")||"<p class='sub'>Add a task and set Repeat to Every day.</p>"}</div>`;
+}
+
 /* ---------- alerts (phone + laptop) ---------- */
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;$("toasts").appendChild(t);setTimeout(()=>t.remove(),8000)}
@@ -42,6 +54,7 @@ function askNotify(){
 function updateBtn(){if("Notification" in window&&Notification.permission==="granted")$("notify-btn").textContent="🔔 Alerts on"}
 const isLate=t=>!t.done&&t.due&&t.time&&Date.now()>=new Date(t.due+"T"+t.time).getTime();
 function checkDue(){
+  normalize();
   const now=Date.now();let seen={};try{seen=JSON.parse(localStorage.getItem("ms_seen"))||{}}catch{}
   data.tasks.forEach(t=>{if(isLate(t)&&now-(seen[t.id]||0)>=600000){seen[t.id]=now;ping("Task overdue",`${t.title} was due at ${t.time}. Finish it now.`)}});
   localStorage.setItem("ms_seen",JSON.stringify(seen));
@@ -49,9 +62,14 @@ function checkDue(){
 
 /* ---------- navigation ---------- */
 function showPage(p){
-  page=p;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
+  page=p;normalize();
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
   $("content").innerHTML=({dashboard,tasks,calendar,academics,projects,skills,legacy,settings})[p]();
-  if(p==="dashboard"){drawTimer();const k=data.moods[today()];if(k)paintStage(k,false)}
+  if(p==="dashboard"){
+    drawTimer();const k=data.moods[today()];if(k)paintStage(k,false);
+    const t=[...$("content").children].find(e=>(e.querySelector("h2")||{}).textContent==="Tasks");
+    if(t)t.insertAdjacentHTML("afterend",streakPanel());
+  }else if(p==="tasks")$("content").insertAdjacentHTML("beforeend",streakPanel());
 }
 const refresh=()=>showPage(page);
 
@@ -59,7 +77,7 @@ const refresh=()=>showPage(page);
 const rank={High:0,Normal:1,Low:2};
 function row(c,x){
   let meta="";
-  if(c==="tasks")meta=`${x.due?dateText(x.due):"No date"}${x.time?" · "+esc(x.time):""}`;
+  if(c==="tasks")meta=isDaily(x)?`Every day${x.time?" · "+esc(x.time):""}`:`${x.due?dateText(x.due):"No date"}${x.time?" · "+esc(x.time):""}`;
   if(c==="skills"&&x.by){const d=Math.ceil((new Date(x.by+"T00:00:00")-new Date(today()+"T00:00:00"))/864e5);meta=`Learn by ${dateText(x.by)} · ${x.done?"Learned":d<0?Math.abs(d)+" days late":d+" days left"}`}
   return `<div class="li ${x.done?"done":""} ${c==="tasks"&&isLate(x)?"late":""}"><input type="checkbox" ${x.done?"checked":""} onchange="tick('${c}',${x.id},this.checked)">
   <span class="em">${x.emoji||"✨"}</span><div class="tx"><b>${esc(x.title||x.name)}</b>${c==="tasks"?`<span class="tag ${x.priority}">${esc(x.priority||"Normal")}</span>`:""}${meta?`<small>${meta}</small>`:""}${x.note?`<p class="note">${esc(x.note)}</p>`:""}</div>
@@ -68,7 +86,14 @@ function row(c,x){
 const sortedTasks=()=>data.tasks.slice().sort((a,b)=>(!!a.done-!!b.done)||(rank[a.priority]??1)-(rank[b.priority]??1)||(a.due||"9").localeCompare(b.due||"9")||(a.time||"").localeCompare(b.time||""));
 const listPanel=(c,title,sub,items,add)=>`<div class="panel"><div class="bar"><h2>${title}</h2><button class="gold" onclick="openForm('${c}')">＋ ${add}</button></div><p class="sub">${sub}</p>${items.map(x=>row(c,x)).join("")||"<p class='sub'>Nothing here yet.</p>"}</div>`;
 
-function tick(c,id,on){data[c]=data[c].map(x=>x.id===id?{...x,done:on}:x);save();refresh()}
+function tick(c,id,on){
+  data[c]=data[c].map(x=>{
+    if(x.id!==id)return x;
+    if(c==="tasks"&&isDaily(x)){const s=new Set(x.days||[]);on?s.add(today()):s.delete(today());return{...x,days:[...s]}}
+    return{...x,done:on};
+  });
+  normalize();save();refresh();
+}
 function menu(e,c,id){
   e.stopPropagation();const m=$("menu"),r=e.currentTarget.getBoundingClientRect();
   m.innerHTML=`<button onclick="openForm('${c}',${id})">✎ Edit</button><button onclick="deleteItem('${c}',${id})">🗑 Delete</button>`;
@@ -93,7 +118,7 @@ const MOODS={
   calm:{e:"🌿",n:"Calm",c:"#7fd1b9",dur:"2.8s",ease:"ease-in-out",ring:"breathe",msg:"Learn something new or plan ahead, slowly and deeply.",t:1500},
   happy:{e:"😊",n:"Happy",c:"#f2b95c",dur:"1s",ease:"cubic-bezier(.3,1.4,.6,1)",ring:"bounce",msg:"Ride this energy and start the task you have been putting off.",t:1500},
   tired:{e:"😴",n:"Tired",c:"#a99bd6",dur:"3s",ease:"linear",ring:"sink",msg:"Do the easiest part, or study just 5 minutes, then rest.",t:300},
-  stressed:{e:"😮‍💨",n:"Stressed",c:"#e8837c",dur:"1.1s",ease:"steps(7)",ring:"shake",msg:"Breathe slowly three times, then finish one small 5-minute task.",t:300}
+  stressed:{e:"😮‍💨",n:"Stressed",c:"#ff7a90",dur:"1.1s",ease:"steps(7)",ring:"shake",msg:"Breathe slowly three times, then finish one small 5-minute task.",t:300}
 };
 const arrows=Array.from({length:12},(_,i)=>`<i style="--a:${i*30}deg">${ARR}</i>`).join("");
 function paintStage(k,play){
@@ -105,20 +130,21 @@ function paintStage(k,play){
   s.classList.remove("go");if(play){void s.offsetWidth;s.classList.add("go");void t.offsetWidth;t.classList.add("show")}
 }
 /* full-screen effect per mood */
-const CONF=["#e2b96f","#7fd1b9","#e8837c","#7cc4ff","#f2b95c","#c9a7ff"];
+const CONF=["#3ee0c5","#7fd1b9","#ff7a90","#7cc4ff","#f2b95c","#c9a7ff"];
+const side=()=>Math.random()<.5;
 const FXS={
-  focused:()=>({h:ARR,k:"rain",c:"dn",d:R(.9,1.7),s:R(18,32),w:R(0,2.2),col:pick(["#7cc4ff","#b3e1ff"])}),
+  focused:()=>({h:ARR,k:"across",c:"lr",d:R(.9,1.7),s:R(18,32),w:R(0,2.2),col:pick(["#7cc4ff","#b3e1ff"])}),   // arrows fly left to right
   calm:()=>({h:"🍃",k:"leaf",d:R(6,9),s:R(22,34),w:R(0,3)}),
   happy:i=>i%4?{h:"",k:"conf",d:R(2.6,4.2),s:R(8,13),w:R(0,1.8),bg:pick(CONF)}:{h:pick(["🎈","✨","🎉","😊"]),k:"rise",c:"up",d:R(4,6),s:R(26,38),w:R(0,2.5)},
-  tired:()=>({h:pick(["💤","😴","🌙","⭐"]),k:"rise",c:"up",d:R(6,9),s:R(22,34),w:R(0,3)}),
-  stressed:()=>({h:pick(["💨","☁️","🫧"]),k:"rise",c:"up",d:R(4.5,7),s:R(24,40),w:R(0,3)})
+  tired:()=>{const l=side();return{h:pick(["💤","😴","🌙","⭐"]),k:l?"across":"acrossL",c:l?"lr":"rl",d:R(6,9),s:R(22,34),w:R(0,3)}},
+  stressed:()=>{const l=side();return{h:pick(["💨","☁️","🫧"]),k:l?"across":"acrossL",c:l?"lr":"rl",d:R(3.5,5.5),s:R(24,40),w:R(0,3)}}
 };
-const FXN={focused:46,calm:18,happy:64,tired:16,stressed:20};
+const FXN={focused:46,calm:36,happy:64,tired:16,stressed:20};
 let fxT;
 function burst(k){
   const box=$("fx");clearTimeout(fxT);
   box.innerHTML=Array.from({length:FXN[k]},(_,i)=>{const p=FXS[k](i);
-    return `<span class="${p.c||""}" style="--x:${R(0,96)}%;--s:${p.s}px;--d:${p.d}s;--w:${p.w}s;--k:${p.k};--sw:${R(-70,70)}px;${p.bg?`background:${p.bg};width:${p.s}px;height:${p.s*1.5}px;border-radius:2px;`:""}${p.col?`color:${p.col}`:""}">${p.h}</span>`}).join("");
+    return `<span class="${p.c||""}" style="--x:${R(0,96)}%;--y:${R(3,94)}%;--wy:${R(-90,90)}px;--s:${p.s}px;--d:${p.d}s;--w:${p.w}s;--k:${p.k};--sw:${R(-70,70)}px;${p.bg?`background:${p.bg};width:${p.s}px;height:${p.s*1.5}px;border-radius:2px;`:""}${p.col?`color:${p.col}`:""}">${p.h}</span>`}).join("");
   fxT=setTimeout(()=>box.innerHTML="",13000);
 }
 function setMood(k){data.moods[today()]=k;save();paintStage(k,true);burst(k);if(!T.run)setTimer("Focus",MOODS[k].t)}
@@ -198,7 +224,7 @@ function delEvent(id,k){data.events=data.events.filter(e=>e.id!==id);save();refr
 
 /* ---------- forms ---------- */
 const F={
-  tasks:["task",[["title","What needs doing?","text"],["priority","Priority","select","High,Normal,Low"],["due","Date","date"],["time","Alert time","time"],["note","Note","textarea"]]],
+  tasks:["task",[["title","What needs doing?","text"],["priority","Priority","select","High,Normal,Low"],["due","Date","date"],["time","Alert time","time"],["repeat","Repeat (Every day builds a streak)","select","Once,Every day"],["note","Note","textarea"]]],
   skills:["skill",[["name","Skill","text"],["by","Learn it by","date"],["note","Note","textarea"]]],
   subjects:["subject",[["name","Subject","text"]]],
   projects:["project",[["name","Project","text"],["description","Description","textarea"],["members","Members","text"]]]
@@ -225,7 +251,7 @@ $("item-form").addEventListener("submit",e=>{
     if((c==="tasks"||c==="skills")&&!editing)obj.done=false;
     if(editing)data[c]=data[c].map(x=>x.id===editing?{...x,...obj}:x);else data[c].push({id:uid(),...obj});
   }
-  save();closeForm();refresh();
+  normalize();save();closeForm();refresh();
 });
 
 /* ---------- data ---------- */
@@ -233,7 +259,7 @@ function exportData(){const a=document.createElement("a");a.href=URL.createObjec
 function importData(){
   const f=$("import-file").files[0];if(!f)return alert("Choose a backup file first.");
   const r=new FileReader();
-  r.onload=()=>{try{const i=JSON.parse(r.result);if(!Array.isArray(i.tasks))throw Error();data={...starter(),...i};save();refresh();alert("Backup restored.")}catch{alert("Invalid MindSpace backup file.")}};
+  r.onload=()=>{try{const i=JSON.parse(r.result);if(!Array.isArray(i.tasks))throw Error();data={...starter(),...i};normalize();save();refresh();alert("Backup restored.")}catch{alert("Invalid MindSpace backup file.")}};
   r.readAsText(f);
 }
 function resetData(){if(!confirm("Erase all saved data in this browser?"))return;localStorage.removeItem(KEY);data=starter();save();showPage("dashboard")}
@@ -241,3 +267,16 @@ function resetData(){if(!confirm("Erase all saved data in this browser?"))return
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 $("today").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
 updateBtn();checkDue();setInterval(checkDue,20000);showPage("dashboard");
+/* ===== update: real arrows, more emojis, spaced leaves ===== */
+const REAL='<svg class="ar" viewBox="0 0 140 20"><rect x="14" y="8.6" width="102" height="2.8" rx="1.4" fill="#c9a36a"/><rect x="14" y="8.6" width="102" height="1" fill="#e6c996"/><polygon points="0,1 24,8.3 24,10 9,10" fill="#d9534f"/><polygon points="0,19 24,11.7 24,10 9,10" fill="#d9534f"/><polygon points="9,10 24,8.8 24,11.2" fill="#f1f1f1"/><polygon points="114,3 140,10 114,17 119,10" fill="#c4cdd3"/><polygon points="119,10 114,3 140,10" fill="#eef3f6"/></svg>';
+FXS.focused=()=>({h:REAL,k:"across",c:"lr",d:R(.9,1.7),s:R(20,34),w:R(0,2.2)});
+FXS.calm=()=>({h:"🍃",k:"leaf",d:R(8,11),s:R(22,34),w:R(0,9)});
+Object.assign(FXN,{focused:40,calm:36,tired:32,stressed:40});
+function burst(k){
+  const box=$("fx"),n=FXN[k],cols=[...Array(n).keys()].sort(()=>Math.random()-.5);
+  clearTimeout(fxT);
+  box.innerHTML=Array.from({length:n},(_,i)=>{const p=FXS[k](i);
+    const x=k==="calm"?(cols[i]+R(.2,.8))/n*94:R(0,96);
+    return `<span class="${p.c||""}" style="--x:${x}%;--y:${R(3,94)}%;--wy:${R(-90,90)}px;--s:${p.s}px;--d:${p.d}s;--w:${p.w}s;--k:${p.k};--sw:${R(-70,70)}px;${p.bg?`background:${p.bg};width:${p.s}px;height:${p.s*1.5}px;border-radius:2px;`:""}">${p.h}</span>`}).join("");
+  fxT=setTimeout(()=>box.innerHTML="",22000);
+}
