@@ -280,3 +280,39 @@ function burst(k){
     return `<span class="${p.c||""}" style="--x:${x}%;--y:${R(3,94)}%;--wy:${R(-90,90)}px;--s:${p.s}px;--d:${p.d}s;--w:${p.w}s;--k:${p.k};--sw:${R(-70,70)}px;${p.bg?`background:${p.bg};width:${p.s}px;height:${p.s*1.5}px;border-radius:2px;`:""}">${p.h}</span>`}).join("");
   fxT=setTimeout(()=>box.innerHTML="",22000);
 }
+/* ===== day / night mode ===== */
+function applyTheme(t){
+  document.documentElement.classList.toggle("day",t==="day");
+  const b=$("theme-btn");if(b)b.textContent=t==="day"?"🌙 Night":"☀️ Day";
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="day"?"#eef3f6":"#060b12";
+}
+function toggleTheme(){
+  const t=document.documentElement.classList.contains("day")?"night":"day";
+  localStorage.setItem("mindspace_theme",t);applyTheme(t);
+}
+(()=>{
+  const b=document.createElement("button");
+  b.id="theme-btn";b.className="ghost";b.onclick=toggleTheme;
+  document.querySelector(".top-actions").appendChild(b);
+  applyTheme(localStorage.getItem("mindspace_theme")||"night");
+})();
+/* ===== safer saving ===== */
+function save(){
+  const s=JSON.stringify(data),st=$("save-status");
+  try{
+    localStorage.setItem(KEY,s);
+    localStorage.setItem(KEY+"_bak",s);          // second copy
+    st.textContent="● Saved";st.style.color="";
+  }catch(e){
+    st.textContent="⚠ NOT saved";st.style.color="#ff7a90";st.style.display="block";
+    toast("Could not save. Use a normal (not private) Chrome tab, not WhatsApp or Instagram's built-in browser.");
+  }
+}
+// save again whenever you leave or switch away from the page
+addEventListener("pagehide",save);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save()});
+// if the main copy is missing but the backup copy exists, bring it back
+(()=>{try{
+  const main=localStorage.getItem(KEY),bak=localStorage.getItem(KEY+"_bak");
+  if(!main&&bak){data={...starter(),...JSON.parse(bak)};normalize();refresh();toast("Your data was restored from the backup copy.")}
+}catch{}})();
